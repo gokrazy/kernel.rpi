@@ -1,0 +1,41 @@
+From f1895e47da71ff69196bd607ab3df86cf699e0e6 Mon Sep 17 00:00:00 2001
+From: Michael Stapelberg <michael@stapelberg.de>
+Date: Thu, 3 Dec 2026 09:40:23 +0100
+Subject: [PATCH] Revert "wifi: brcmfmac: cyw: Disable FWSUP with generic
+ external SAE"
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+This reverts raspberrypi/linux commit 76b96bf09694.
+
+Clearing BRCMF_FEAT_FWSUP removes NL80211_EXT_FEATURE_4WAY_HANDSHAKE_STA_PSK
+on the Raspberry Pi Zero 2 W (SYN43436s), which breaks WPA2-PSK for
+gokrazy/wifi: it has no host supplicant and relies on the firmware
+performing the 4-way handshake.
+
+6.18.60-v8 (stable_20261103): WPA2-PSK works on the bakery Zero 2 W.
+6.18.65-v8 (stable_20261127): ConnectWPAPSK fails with “not supported”.
+---
+ drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c | 5 -----
+ 1 file changed, 5 deletions(-)
+
+diff --git a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c
+index 17de2fe..398c410 100644
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c
+@@ -273,11 +273,6 @@ static void brcmf_cyw_feat_attach(struct brcmf_if *ifp)
+ 		drvr->ops->external_auth = brcmf_cyw_external_auth;
+ 	} else {
+ 		brcmf_dbg(INFO, "using generic external SAE support\n");
+-		/* This firmware doesn't perform the 4-way handshake after an
+-		 * external SAE authentication, so the in-firmware supplicant
+-		 * must not be used - leave it to the host.
+-		 */
+-		drvr->feat_flags &= ~BIT(BRCMF_FEAT_FWSUP);
+ 	}
+ }
+ 
+-- 
+2.54.0
+
